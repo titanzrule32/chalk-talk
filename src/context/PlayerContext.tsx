@@ -4,6 +4,7 @@ import {
   useState,
   useCallback,
   useEffect,
+  useRef,
   type ReactNode,
 } from 'react';
 import type { PlayerProfile, DifficultyTier, RoundHistoryEntry } from '../types';
@@ -40,10 +41,14 @@ const PlayerContext = createContext<PlayerContextValue | null>(null);
 export function PlayerProvider({ children }: { children: ReactNode }) {
   const [players, setPlayers] = useState<PlayerProfile[]>(getPlayers);
   const [activeId, setActiveId] = useState<string | null>(getActivePlayerId);
+  const loadedPlayersRef = useRef(players);
 
   const activePlayer = players.find((p) => p.id === activeId) ?? null;
 
   useEffect(() => {
+    // Skip writing back the list exactly as loaded, so an unreadable stored
+    // value is not overwritten just by opening the app.
+    if (players === loadedPlayersRef.current) return;
     savePlayers(players);
   }, [players]);
 

@@ -1,9 +1,8 @@
 import useSound from 'use-sound';
-
-const MUTE_KEY = 'chalk-talk-muted';
+import { getMuted, MUTE_KEY } from '../utils/storage';
 
 function isMuted(): boolean {
-  return localStorage.getItem(MUTE_KEY) === 'true';
+  return getMuted();
 }
 
 export function useAppSounds() {

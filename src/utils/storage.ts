@@ -2,18 +2,49 @@ import type { PlayerProfile } from '../types';
 
 const PLAYERS_KEY = 'chalk-talk-players';
 const ACTIVE_KEY = 'chalk-talk-active-player';
+export const MUTE_KEY = 'chalk-talk-muted';
 
-export function getPlayers(): PlayerProfile[] {
+// localStorage can throw (private mode, quota, disabled storage). Reads fall
+// back to a default; failed writes are logged and never thrown into React.
+function readItem(key: string): string | null {
   try {
-    const raw = localStorage.getItem(PLAYERS_KEY);
-    return raw ? JSON.parse(raw) : [];
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function writeItem(key: string, value: string): void {
+  try {
+    localStorage.setItem(key, value);
+  } catch (err) {
+    console.warn(`chalk-talk: could not save ${key}`, err);
+  }
+}
+
+function isPlayerLike(value: unknown): value is PlayerProfile {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    typeof (value as { id?: unknown }).id === 'string'
+  );
+}
+
+// Returns [] for anything that is not an array. A corrupt stored value is left
+// in place, never deleted or overwritten here.
+export function getPlayers(): PlayerProfile[] {
+  const raw = readItem(PLAYERS_KEY);
+  if (!raw) return [];
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter(isPlayerLike) : [];
   } catch {
     return [];
   }
 }
 
 export function savePlayers(players: PlayerProfile[]): void {
-  localStorage.setItem(PLAYERS_KEY, JSON.stringify(players));
+  writeItem(PLAYERS_KEY, JSON.stringify(players));
 }
 
 export function savePlayer(player: PlayerProfile): void {
@@ -36,13 +67,25 @@ export function deletePlayer(id: string): void {
 }
 
 export function getActivePlayerId(): string | null {
-  return localStorage.getItem(ACTIVE_KEY);
+  return readItem(ACTIVE_KEY);
 }
 
 export function setActivePlayerId(id: string): void {
-  localStorage.setItem(ACTIVE_KEY, id);
+  writeItem(ACTIVE_KEY, id);
 }
 
 export function clearActivePlayerId(): void {
-  localStorage.removeItem(ACTIVE_KEY);
+  try {
+    localStorage.removeItem(ACTIVE_KEY);
+  } catch (err) {
+    console.warn(`chalk-talk: could not clear ${ACTIVE_KEY}`, err);
+  }
+}
+
+export function getMuted(): boolean {
+  return readItem(MUTE_KEY) === 'true';
+}
+
+export function setMuted(muted: boolean): void {
+  writeItem(MUTE_KEY, String(muted));
 }
