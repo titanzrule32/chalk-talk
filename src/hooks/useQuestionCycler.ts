@@ -4,6 +4,7 @@ import { ROUND_SIZE } from '../utils/scoring';
 export interface CyclerResult {
   selectedIds: string[];
   newSeenIds: string[];
+  didReset: boolean;
 }
 
 export function selectRoundQuestions(
@@ -24,5 +25,17 @@ export function selectRoundQuestions(
 
   const newSeenIds = resetSeenIds ? [...selectedIds] : [...seenIds, ...selectedIds];
 
-  return { selectedIds, newSeenIds };
+  return { selectedIds, newSeenIds, didReset: resetSeenIds };
+}
+
+// The seen list to store after a round. `shownIds` are the questions actually
+// shown (after any Bench Swap). When the round started a new cycle, the stored
+// list becomes exactly the questions shown in that round.
+export function nextSeenIds(
+  previousSeen: string[],
+  shownIds: string[],
+  didReset: boolean,
+): string[] {
+  if (didReset) return [...new Set(shownIds)];
+  return [...previousSeen, ...shownIds.filter((id) => !previousSeen.includes(id))];
 }

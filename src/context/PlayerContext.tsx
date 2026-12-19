@@ -7,6 +7,7 @@ import {
   type ReactNode,
 } from 'react';
 import type { PlayerProfile, DifficultyTier, RoundHistoryEntry } from '../types';
+import { nextSeenIds } from '../hooks/useQuestionCycler';
 import {
   getPlayers,
   savePlayer,
@@ -28,7 +29,8 @@ interface PlayerContextValue {
     score: number,
     maxScore: number,
     questionsCorrect: number,
-    seenIds: string[],
+    shownIds: string[],
+    didReset: boolean,
     streak: number,
   ) => void;
 }
@@ -100,7 +102,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       score: number,
       maxScore: number,
       questionsCorrect: number,
-      seenIds: string[],
+      shownIds: string[],
+      didReset: boolean,
       streak: number,
     ) => {
       if (!activeId) return;
@@ -128,7 +131,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
           const updated: PlayerProfile = {
             ...p,
-            [newSeenKey]: [...p[newSeenKey], ...seenIds],
+            [newSeenKey]: nextSeenIds(p[newSeenKey], shownIds, didReset),
             highScores: newHighScores,
             currentStreak: streak,
             longestStreak: Math.max(p.longestStreak, streak),

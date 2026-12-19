@@ -20,7 +20,7 @@ export function GameScreen({ mode }: GameScreenProps) {
   const engine = useGameEngine();
   const { playWhistle, playFanfare } = useAppSounds();
   const [initialized, setInitialized] = useState(false);
-  const [newSeenIds, setNewSeenIds] = useState<string[]>([]);
+  const [didReset, setDidReset] = useState(false);
   const completedRef = useRef(false);
 
   // Initialize the round
@@ -38,11 +38,11 @@ export function GameScreen({ mode }: GameScreenProps) {
       return;
     }
 
-    const { selectedIds, newSeenIds: updatedSeenIds } = selectRoundQuestions(
+    const { selectedIds, didReset: cycleReset } = selectRoundQuestions(
       pool,
       seenIds,
     );
-    setNewSeenIds(updatedSeenIds);
+    setDidReset(cycleReset);
     engine.startRound(mode, selectedIds);
     setInitialized(true);
     completedRef.current = false;
@@ -59,11 +59,8 @@ export function GameScreen({ mode }: GameScreenProps) {
     playFanfare();
 
     const correct = gs.answers.filter((a) => a.correct).length;
-    const seenIds = newSeenIds.length > 0
-      ? newSeenIds.filter((id) => !activePlayer[mode === 1 ? 'mode1SeenIds' : 'mode2SeenIds'].includes(id))
-      : gs.questionIds;
-
-    updateAfterRound(mode, gs.score, MODE1_MAX_ROUND, correct, seenIds, gs.streak);
+    // gs.questionIds are the questions actually shown, including any Bench Swap replacement.
+    updateAfterRound(mode, gs.score, MODE1_MAX_ROUND, correct, gs.questionIds, didReset, gs.streak);
 
     const params = new URLSearchParams({
       mode: String(mode),
