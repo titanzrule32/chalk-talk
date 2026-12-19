@@ -3,6 +3,7 @@ import { useSearchParams, useNavigate } from 'react-router-dom';
 import { usePlayer } from '../../context/PlayerContext';
 import { Button } from '../shared/Button';
 import { useAppSounds } from '../../hooks/useAppSounds';
+import { roundPercentage } from '../../utils/scoring';
 
 export function ResultsScreen() {
   const [searchParams] = useSearchParams();
@@ -24,7 +25,7 @@ export function ResultsScreen() {
     : 0;
   const isNewHigh = score > 0 && score >= highScore;
 
-  const percentage = total > 0 ? Math.round((score / total) * 100) : 0;
+  const percentage = roundPercentage(score, total);
   const modeLabel = mode === 1 ? 'Geography Quiz' : 'Sports Knowledge';
 
   useEffect(() => {

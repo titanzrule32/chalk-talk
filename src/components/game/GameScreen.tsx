@@ -7,7 +7,7 @@ import { selectRoundQuestions } from '../../hooks/useQuestionCycler';
 import { useGameEngine } from '../../hooks/useGameEngine';
 import { Mode1Round } from './Mode1Round';
 import { Mode2Round } from './Mode2Round';
-import { ROUND_SIZE, MODE1_MAX_ROUND } from '../../utils/scoring';
+import { maxRoundScore } from '../../utils/scoring';
 import { useAppSounds } from '../../hooks/useAppSounds';
 
 interface GameScreenProps {
@@ -60,12 +60,12 @@ export function GameScreen({ mode }: GameScreenProps) {
 
     const correct = gs.answers.filter((a) => a.correct).length;
     // gs.questionIds are the questions actually shown, including any Bench Swap replacement.
-    updateAfterRound(mode, gs.score, MODE1_MAX_ROUND, correct, gs.questionIds, didReset, gs.streak);
+    updateAfterRound(mode, gs.score, maxRoundScore(mode), correct, gs.questionIds, didReset, gs.streak);
 
     const params = new URLSearchParams({
       mode: String(mode),
       score: String(gs.score),
-      total: String(mode === 1 ? MODE1_MAX_ROUND : ROUND_SIZE * 3),
+      total: String(maxRoundScore(mode)),
       correct: String(correct),
       streak: String(gs.streak),
     });
