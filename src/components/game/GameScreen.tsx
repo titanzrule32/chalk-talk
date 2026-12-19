@@ -7,7 +7,7 @@ import { selectRoundQuestions } from '../../hooks/useQuestionCycler';
 import { useGameEngine } from '../../hooks/useGameEngine';
 import { Mode1Round } from './Mode1Round';
 import { Mode2Round } from './Mode2Round';
-import { maxRoundScore } from '../../utils/scoring';
+import { isNewPersonalBest, maxRoundScore } from '../../utils/scoring';
 import { useAppSounds } from '../../hooks/useAppSounds';
 
 interface GameScreenProps {
@@ -59,6 +59,11 @@ export function GameScreen({ mode }: GameScreenProps) {
     playFanfare();
 
     const correct = gs.answers.filter((a) => a.correct).length;
+    // Decide against the high score as it was before this round is recorded.
+    const newBest = isNewPersonalBest(
+      gs.score,
+      mode === 1 ? activePlayer.highScores.mode1 : activePlayer.highScores.mode2,
+    );
     // gs.questionIds are the questions actually shown, including any Bench Swap replacement.
     updateAfterRound(mode, gs.score, maxRoundScore(mode), correct, gs.questionIds, didReset, gs.streak);
 
@@ -69,7 +74,7 @@ export function GameScreen({ mode }: GameScreenProps) {
       correct: String(correct),
       streak: String(gs.streak),
     });
-    navigate(`/results?${params.toString()}`);
+    navigate(`/results?${params.toString()}`, { state: { newBest } });
   }, [engine.gameState?.roundComplete]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!engine.gameState || !initialized) {

@@ -1,6 +1,5 @@
-import { useEffect, useRef } from 'react';
-import { useSearchParams, useNavigate } from 'react-router-dom';
-import { usePlayer } from '../../context/PlayerContext';
+import { useEffect, useRef, useState } from 'react';
+import { useSearchParams, useNavigate, useLocation } from 'react-router-dom';
 import { Button } from '../shared/Button';
 import { useAppSounds } from '../../hooks/useAppSounds';
 import { roundPercentage } from '../../utils/scoring';
@@ -8,7 +7,7 @@ import { roundPercentage } from '../../utils/scoring';
 export function ResultsScreen() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const { activePlayer } = usePlayer();
+  const location = useLocation();
   const { playCheer, playTrumpet } = useAppSounds();
   const soundPlayedRef = useRef(false);
 
@@ -18,12 +17,17 @@ export function ResultsScreen() {
   const correct = Number(searchParams.get('correct') ?? 0);
   const streak = Number(searchParams.get('streak') ?? 0);
 
-  const highScore = activePlayer
-    ? mode === 1
-      ? activePlayer.highScores.mode1
-      : activePlayer.highScores.mode2
-    : 0;
-  const isNewHigh = score > 0 && score >= highScore;
+  // Decided when the round was recorded and passed in navigation state. The
+  // state is cleared after reading so reloading this page does not show it again.
+  const [isNewHigh] = useState(
+    () => (location.state as { newBest?: unknown } | null)?.newBest === true,
+  );
+
+  useEffect(() => {
+    if (location.state != null) {
+      navigate(`${location.pathname}${location.search}`, { replace: true, state: null });
+    }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const percentage = roundPercentage(score, total);
   const modeLabel = mode === 1 ? 'Geography Quiz' : 'Sports Knowledge';

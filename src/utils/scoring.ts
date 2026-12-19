@@ -36,3 +36,9 @@ export function roundPercentage(score: number, total: number): number {
   if (!(total > 0)) return 0;
   return Math.min(100, Math.max(0, Math.round((score / total) * 100)));
 }
+
+// A round is a new personal best only if it strictly beats the high score
+// that existed before the round was recorded.
+export function isNewPersonalBest(score: number, previousHigh: number): boolean {
+  return score > previousHigh;
+}
