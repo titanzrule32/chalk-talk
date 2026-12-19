@@ -39,3 +39,18 @@ export function nextSeenIds(
   if (didReset) return [...new Set(shownIds)];
   return [...previousSeen, ...shownIds.filter((id) => !previousSeen.includes(id))];
 }
+
+// Bench Swap replacement: prefer a question that is neither in the current
+// round nor already seen; otherwise any question not in the current round.
+export function chooseBenchSwapReplacement(
+  poolIds: string[],
+  roundIds: string[],
+  seenIds: string[],
+  random: () => number = Math.random,
+): string | undefined {
+  const notInRound = poolIds.filter((id) => !roundIds.includes(id));
+  const unseen = notInRound.filter((id) => !seenIds.includes(id));
+  const available = unseen.length > 0 ? unseen : notInRound;
+  if (available.length === 0) return undefined;
+  return available[Math.floor(random() * available.length)];
+}
