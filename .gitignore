@@ -17,3 +17,7 @@ Thumbs.db
 .env
 .env.local
 .env.*.local
+
+# Personal Claude Code files (not shared)
+.claude/settings.local.json
+CLAUDE.local.md
