@@ -4,9 +4,11 @@ import {
   useState,
   useCallback,
   useEffect,
+  useRef,
   type ReactNode,
 } from 'react';
 import type { PlayerProfile, DifficultyTier, RoundHistoryEntry } from '../types';
+import { nextSeenIds } from '../hooks/useQuestionCycler';
 import {
   getPlayers,
   savePlayer,
@@ -28,7 +30,8 @@ interface PlayerContextValue {
     score: number,
     maxScore: number,
     questionsCorrect: number,
-    seenIds: string[],
+    shownIds: string[],
+    didReset: boolean,
     streak: number,
   ) => void;
 }
@@ -38,10 +41,14 @@ const PlayerContext = createContext<PlayerContextValue | null>(null);
 export function PlayerProvider({ children }: { children: ReactNode }) {
   const [players, setPlayers] = useState<PlayerProfile[]>(getPlayers);
   const [activeId, setActiveId] = useState<string | null>(getActivePlayerId);
+  const loadedPlayersRef = useRef(players);
 
   const activePlayer = players.find((p) => p.id === activeId) ?? null;
 
   useEffect(() => {
+    // Skip writing back the list exactly as loaded, so an unreadable stored
+    // value is not overwritten just by opening the app.
+    if (players === loadedPlayersRef.current) return;
     savePlayers(players);
   }, [players]);
 
@@ -100,7 +107,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       score: number,
       maxScore: number,
       questionsCorrect: number,
-      seenIds: string[],
+      shownIds: string[],
+      didReset: boolean,
       streak: number,
     ) => {
       if (!activeId) return;
@@ -128,7 +136,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
           const updated: PlayerProfile = {
             ...p,
-            [newSeenKey]: [...p[newSeenKey], ...seenIds],
+            [newSeenKey]: nextSeenIds(p[newSeenKey], shownIds, didReset),
             highScores: newHighScores,
             currentStreak: streak,
             longestStreak: Math.max(p.longestStreak, streak),

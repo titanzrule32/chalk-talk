@@ -2,6 +2,7 @@ import { useState, useMemo, useCallback } from 'react';
 import type { Mode2Question } from '../../types';
 import { getMode2ById, getMode2Questions } from '../../data';
 import { shuffle } from '../../utils/shuffle';
+import { chooseBenchSwapReplacement } from '../../hooks/useQuestionCycler';
 import { AnswerButton } from './AnswerButton';
 import { FeedbackOverlay } from './FeedbackOverlay';
 import { ScoreBar } from './ScoreBar';
@@ -95,17 +96,18 @@ export function Mode2Round({
     if (isProcessing || lifelinesUsed.benchSwap) return;
     playClick();
 
-    // Find a replacement question not already in this round
-    const allQuestions = activePlayer
-      ? getMode2Questions(activePlayer.tier)
+    // Find a replacement question not already in this round, preferring one not yet seen
+    const poolIds = activePlayer
+      ? getMode2Questions(activePlayer.tier).map((q: Mode2Question) => q.id)
       : [];
-    const available = allQuestions.filter(
-      (q: Mode2Question) => !questionIds.includes(q.id),
+    const replacementId = chooseBenchSwapReplacement(
+      poolIds,
+      questionIds,
+      activePlayer?.mode2SeenIds ?? [],
     );
 
-    if (available.length > 0) {
-      const replacement = available[Math.floor(Math.random() * available.length)]!;
-      onBenchSwap(replacement.id);
+    if (replacementId !== undefined) {
+      onBenchSwap(replacementId);
       setSelectedAnswer(null);
       setEliminatedOptions([]);
       setIsProcessing(false);

@@ -1,14 +1,12 @@
 import { useState } from 'react';
-import { MUTE_KEY } from '../../hooks/useAppSounds';
+import { getMuted, setMuted as saveMuted } from '../../utils/storage';
 
 export function MuteButton() {
-  const [muted, setMuted] = useState(
-    () => localStorage.getItem(MUTE_KEY) === 'true',
-  );
+  const [muted, setMuted] = useState(getMuted);
 
   const toggle = () => {
     const next = !muted;
-    localStorage.setItem(MUTE_KEY, String(next));
+    saveMuted(next);
     setMuted(next);
   };
 

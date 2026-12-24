@@ -7,7 +7,7 @@ import { selectRoundQuestions } from '../../hooks/useQuestionCycler';
 import { useGameEngine } from '../../hooks/useGameEngine';
 import { Mode1Round } from './Mode1Round';
 import { Mode2Round } from './Mode2Round';
-import { ROUND_SIZE, MODE1_MAX_ROUND } from '../../utils/scoring';
+import { isNewPersonalBest, maxRoundScore } from '../../utils/scoring';
 import { useAppSounds } from '../../hooks/useAppSounds';
 
 interface GameScreenProps {
@@ -20,7 +20,7 @@ export function GameScreen({ mode }: GameScreenProps) {
   const engine = useGameEngine();
   const { playWhistle, playFanfare } = useAppSounds();
   const [initialized, setInitialized] = useState(false);
-  const [newSeenIds, setNewSeenIds] = useState<string[]>([]);
+  const [didReset, setDidReset] = useState(false);
   const completedRef = useRef(false);
 
   // Initialize the round
@@ -38,11 +38,11 @@ export function GameScreen({ mode }: GameScreenProps) {
       return;
     }
 
-    const { selectedIds, newSeenIds: updatedSeenIds } = selectRoundQuestions(
+    const { selectedIds, didReset: cycleReset } = selectRoundQuestions(
       pool,
       seenIds,
     );
-    setNewSeenIds(updatedSeenIds);
+    setDidReset(cycleReset);
     engine.startRound(mode, selectedIds);
     setInitialized(true);
     completedRef.current = false;
@@ -59,20 +59,22 @@ export function GameScreen({ mode }: GameScreenProps) {
     playFanfare();
 
     const correct = gs.answers.filter((a) => a.correct).length;
-    const seenIds = newSeenIds.length > 0
-      ? newSeenIds.filter((id) => !activePlayer[mode === 1 ? 'mode1SeenIds' : 'mode2SeenIds'].includes(id))
-      : gs.questionIds;
-
-    updateAfterRound(mode, gs.score, MODE1_MAX_ROUND, correct, seenIds, gs.streak);
+    // Decide against the high score as it was before this round is recorded.
+    const newBest = isNewPersonalBest(
+      gs.score,
+      mode === 1 ? activePlayer.highScores.mode1 : activePlayer.highScores.mode2,
+    );
+    // gs.questionIds are the questions actually shown, including any Bench Swap replacement.
+    updateAfterRound(mode, gs.score, maxRoundScore(mode), correct, gs.questionIds, didReset, gs.streak);
 
     const params = new URLSearchParams({
       mode: String(mode),
       score: String(gs.score),
-      total: String(mode === 1 ? MODE1_MAX_ROUND : ROUND_SIZE * 3),
+      total: String(maxRoundScore(mode)),
       correct: String(correct),
       streak: String(gs.streak),
     });
-    navigate(`/results?${params.toString()}`);
+    navigate(`/results?${params.toString()}`, { state: { newBest } });
   }, [engine.gameState?.roundComplete]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!engine.gameState || !initialized) {
